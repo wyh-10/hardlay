@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>编号格式修复工具</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 40px 16px;
+    }
+
+    .container {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.10);
+      padding: 36px 32px;
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 6px;
+    }
+
+    .desc {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 28px;
+      line-height: 1.8;
+    }
+
+    .desc code {
+      background: #f5f5f5;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: monospace;
+      color: #555;
+    }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 800px) {
+      .panels { grid-template-columns: 1fr; }
+      .container { padding: 24px 16px; }
+    }
+
+    .panel-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #555;
+    }
+
+    textarea {
+      width: 100%;
+      height: 340px;
+      border: 1.5px solid #d9d9d9;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      font-family: "Cascadia Code", "Fira Mono", "Consolas", monospace;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      color: #222;
+      background: #fafafa;
+    }
+
+    textarea:focus {
+      border-color: #4096ff;
+      background: #fff;
+    }
+
+    #output {
+      background: #f6ffed;
+      border-color: #b7eb8f;
+      color: #135200;
+    }
+
+    #keyin {
+      background: #f0f5ff;
+      border-color: #adc6ff;
+      color: #003a8c;
+    }
+
+    .copy-btn-sm {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+      font-weight: 500;
+      transition: opacity 0.15s;
+    }
+
+    .copy-btn-sm:hover { opacity: 0.75; }
+    .copy-green { background: #d9f7be; color: #237804; }
+    .copy-blue  { background: #d6e4ff; color: #1d39c4; }
+
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 9px 24px;
+      border: none;
+      border-radius: 7px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    #btnConvert {
+      background: #1677ff;
+      color: #fff;
+    }
+    #btnConvert:hover { opacity: 0.88; }
+
+    #btnCopyOutput {
+      background: #52c41a;
+      color: #fff;
+    }
+    #btnCopyOutput:hover { opacity: 0.88; }
+
+    #btnCopyKeyin {
+      background: #2f54eb;
+      color: #fff;
+    }
+    #btnCopyKeyin:hover { opacity: 0.88; }
+
+    #btnClear {
+      background: #f5f5f5;
+      color: #555;
+      border: 1.5px solid #d9d9d9;
+    }
+    #btnClear:hover { background: #eee; }
+
+    .stats {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #333;
+      color: #fff;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>编号格式修复工具</h1>
+  <p class="desc">
+    ① <code>DHU111G-</code> 换行 <code>10568</code> → <code>DHU111G-10568</code> &nbsp;|&nbsp;
+    ② <code>DHU665G</code> 换行 <code>3090</code> → <code>DHU665G-3090</code> &nbsp;|&nbsp;
+    ③ 修复结果自动生成 <code>key in(编号1,编号2,...)</code> 格式
+  </p>
+
+  <div class="panels">
+
+    <!-- 第一栏：输入 -->
+    <div>
+      <div class="panel-label-row">
+        <label>① 输入（粘贴原始编号）</label>
+      </div>
+      <textarea id="input" placeholder="DHU111G-&#10;10568&#10;DHU665G&#10;3090&#10;..."></textarea>
+    </div>
+
+    <!-- 第二栏：修复后编号 -->
+    <div>
+      <div class="panel-label-row">
+        <label>② 修复后编号</label>
+        <button class="copy-btn-sm copy-green" onclick="copyOutput()">⎘ 复制</button>
+      </div>
+      <textarea id="output" readonly placeholder="修复后的编号显示在这里..."></textarea>
+    </div>
+
+    <!-- 第三栏：key in 格式 -->
+    <div>
+      <div class="panel-label-row">
+        <label>③ key in 格式</label>
+        <button class="copy-btn-sm copy-blue" onclick="copyKeyin()">⎘ 复制</button>
+      </div>
+      <textarea id="keyin" readonly placeholder="key in(...) 格式显示在这里..."></textarea>
+    </div>
+
+  </div>
+
+  <div class="btn-row">
+    <button id="btnConvert"    onclick="convert()">▶ 转换</button>
+    <button id="btnCopyOutput" onclick="copyOutput()">⎘ 复制修复结果</button>
+    <button id="btnCopyKeyin"  onclick="copyKeyin()">⎘ 复制 key in</button>
+    <button id="btnClear"      onclick="clearAll()">✕ 清空</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  function convert() {
+    const raw = document.getElementById('input').value;
+
+    let result = raw
+      // 规则①：前缀带 - 结尾，换行后接内容，去掉换行直接拼接
+      // 例：DHU111G-\n10568 → DHU111G-10568
+      .replace(/([A-Za-z0-9]+-)\r?\n([^\r\n]+)/g, '$1$2')
+
+      // 规则②：纯字母结尾（无 -），换行后接纯数字，补 - 再拼接
+      // 例：DHU665G\n3090 → DHU665G-3090
+      .replace(/([A-Za-z]+)\r?\n(\d+)/g, '$1-$2')
+
+      .trim();
+
+    document.getElementById('output').value = result;
+
+    // 取每一非空行，生成 key in(...) 格式
+    const lines = result.split('\n').map(l => l.trim()).filter(l => l !== '');
+    const keyinStr = lines.length > 0
+      ? `key in(${lines.join(',')})`
+      : '';
+
+    document.getElementById('keyin').value = keyinStr;
+    document.getElementById('stats').textContent = `共处理 ${lines.length} 条编号`;
+  }
+
+  function copyOutput() {
+    const text = document.getElementById('output').value.trim();
+    if (!text) { showToast('结果为空，请先转换'); return; }
+    copyText(text, '修复结果已复制 ✓');
+  }
+
+  function copyKeyin() {
+    const text = document.getElementById('keyin').value.trim();
+    if (!text) { showToast('结果为空，请先转换'); return; }
+    copyText(text, 'key in 已复制 ✓');
+  }
+
+  function copyText(text, msg) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast(msg);
+    }).catch(() => {
+      // 降级方案，兼容不支持 clipboard API 的环境
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(msg);
+    });
+  }
+
+  function clearAll() {
+    document.getElementById('input').value = '';
+    document.getElementById('output').value = '';
+    document.getElementById('keyin').value = '';
+    document.getElementById('stats').textContent = '';
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // 粘贴后自动触发转换
+  document.getElementById('input').addEventListener('paste', () => {
+    setTimeout(convert, 50);
+  });
+</script>
+
+</body>
+</html>
